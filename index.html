@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FitNeon — Treinos & Dieta</title>
+  <meta name="description" content="App de treino e dieta — tema escuro neon. Perfil salvo no navegador (LocalStorage)." />
+  <style>
+    /* ====== Reset / base ====== */
+    :root{
+      --bg:#070707;
+      --card:#0f0f12;
+      --muted:#9aa0a6;
+      --accent:#00ffd5; /* neon aqua */
+      --accent-2:#9b00ff; /* neon purple */
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+      --glass-2: rgba(255,255,255,0.02);
+      --success: #22c55e;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(155,0,255,0.06), transparent 8%),
+                  radial-gradient(900px 400px at 90% 90%, rgba(0,255,213,0.04), transparent 8%),
+                  var(--bg);
+      color:#e8eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:28px;
+    }
+
+    /* ====== Layout ====== */
+    .app{
+      max-width:1000px;margin:0 auto;background:linear-gradient(180deg,var(--card), rgba(15,15,18,0.9));
+      border-radius:20px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.03);
+      overflow:hidden;
+    }
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;background:linear-gradient(135deg,var(--accent),var(--accent-2));border-radius:12px;display:flex;align-items:center;justify-content:center;color:#071016;font-weight:700}
+    h1{font-size:18px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    nav{display:flex;gap:10px;margin-top:18px}
+    .nav-btn{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);padding:10px 14px;border-radius:12px;cursor:pointer;display:inline-flex;gap:10px;align-items:center}
+    .nav-btn.active{box-shadow:0 6px 24px rgba(0,255,213,0.06);border-color:rgba(0,255,213,0.12);}
+    .nav-btn svg{opacity:0.95}
+
+    main{display:grid;grid-template-columns:1fr 340px;gap:18px;margin-top:18px}
+
+    /* left column */
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));padding:18px;border-radius:var(--radius);border:1px solid var(--glass-2)}
+    .panel h2{margin:0 0 12px 0}
+
+    .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .card{background:linear-gradient(180deg, rgba(0,0,0,0.2), rgba(255,255,255,0.01));padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .card h3{margin:0 0 6px 0;font-size:15px}
+    .card p{margin:0;color:var(--muted);font-size:13px}
+
+    /* right column - profile */
+    .profile{position:sticky;top:22px}
+    .profile .avatar{width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#071016;font-size:22px}
+    .profile .meta{margin-left:12px}
+    .row{display:flex;align-items:center}
+
+    form{display:flex;flex-direction:column;gap:10px}
+    label{font-size:13px;color:var(--muted)}
+    input,select,textarea{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:10px;color:inherit}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;border:none;cursor:pointer}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#071016;box-shadow:0 8px 30px rgba(155,0,255,0.08)}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted)}
+
+    .list{display:flex;flex-direction:column;gap:8px}
+    .list-item{padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center}
+    .badge{padding:6px 8px;border-radius:999px;background:rgba(0,0,0,0.25);font-size:13px;color:var(--muted)}
+
+    .big{font-size:20px}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* responsive */
+    @media (max-width:880px){main{grid-template-columns:1fr} .cards{grid-template-columns:1fr} .profile{position:relative}}
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+    .pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);font-size:13px}
+
+    /* subtle neon focus */
+    input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 6px 22px rgba(0,255,213,0.06);border-color:rgba(0,255,213,0.12)}
+
+  </style>
+</head>
+<body>
+  <div class="app" role="application">
+    <header>
+      <div>
+        <div class="brand">
+          <div class="logo">FN</div>
+          <div>
+            <h1>FitNeon</h1>
+            <p class="lead">Treinos, Dieta & Perfil — tema escuro neon</p>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="pill muted">Tema: Escuro • Neon</div>
+      </div>
+    </header>
+
+    <nav aria-label="Navegação principal">
+      <button class="nav-btn active" data-target="home" id="nav-home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 11.5L12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V11.5z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Início
+      </button>
+      <button class="nav-btn" data-target="dieta" id="nav-dieta">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2v20" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.2"/></svg>
+        Dieta
+      </button>
+      <button class="nav-btn" data-target="treinos" id="nav-treinos">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="7" width="20" height="10" rx="2" stroke="currentColor" stroke-width="1.2"/></svg>
+        Treinos
+      </button>
+      <button class="nav-btn" data-target="perfil" id="nav-perfil">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="1.2"/></svg>
+        Perfil
+      </button>
+    </nav>
+
+    <main>
+      <section id="home" class="panel" aria-live="polite">
+        <h2>Bem-vindo</h2>
+        <p class="muted">Escolha um card e comece. Seu perfil é salvo automaticamente no navegador.</p>
+
+        <div style="height:18px"></div>
+
+        <div class="cards">
+          <div class="card">
+            <h3>Plano rápido</h3>
+            <p>Treinos curtos de 20–30 min para fazer em casa. Ideal para rotina corrida.</p>
+            <div style="height:10px"></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="start-quick">Começar</button>
+              <button class="btn btn-ghost" id="fav-quick">Favoritar</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Dieta sugerida</h3>
+            <p>Opções de dieta balanceada para energia e recuperação pós-treino.</p>
+            <div style="height:10px"></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="view-diet">Ver dietas</button>
+              <button class="btn btn-ghost" id="custom-diet">Personalizar</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Treinos por objetivo</h3>
+            <p>Escolha entre Emagrecimento, Hipertrofia e Corpo Inteiro.</p>
+            <div style="height:10px"></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="go-objectives">Explorar</button>
+              <button class="btn btn-ghost" id="planify">Planejar</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Registro rápido</h3>
+            <p>Registre um treino concluído e acompanhe progresso.</p>
+            <div style="height:10px"></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="log-workout">Registrar</button>
+              <button class="btn btn-ghost" id="history">Histórico</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:16px"></div>
+
+        <h2 style="margin-top:6px">Exercícios rápidos (em casa)</h2>
+        <div class="list" id="home-exercises">
+          <!-- populated via JS -->
+        </div>
+
+      </section>
+
+      <aside class="panel profile" id="panel-right">
+        <div style="display:flex;align-items:center">
+          <div class="avatar" id="avatar">U</div>
+          <div class="meta">
+            <div id="profile-name" class="big">Usuário</div>
+            <div class="muted" id="profile-meta">— Não configurado</div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="panel" style="padding:12px">
+          <h3>Resumo</h3>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <div style="flex:1">
+              <div class="muted">Peso</div>
+              <div id="res-weight">—</div>
+            </div>
+            <div style="flex:1">
+              <div class="muted">Objetivo</div>
+              <div id="res-goal">—</div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+          <button class="btn btn-primary" id="edit-profile">Editar Perfil</button>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="panel" style="padding:12px">
+          <h3>Atalhos</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <button class="btn btn-ghost" id="shortcut-dieta">Abrir Dieta</button>
+            <button class="btn btn-ghost" id="shortcut-treinos">Abrir Treinos</button>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- ====== Dieta ====== -->
+      <section id="dieta" class="panel" hidden>
+        <h2>Dieta</h2>
+        <p class="muted">Escolha um plano básico ou personalize o seu.</p>
+
+        <div style="height:12px"></div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div class="card" style="min-width:220px;flex:1">
+            <h3>Equilibrada (Padrão)</h3>
+            <p>Macros balanceadas para manutenção e energia.</p>
+            <div style="height:10px"></div>
+            <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:13px">
+              <li>Café: aveia, fruta e café</li>
+              <li>Almoço: arroz integral, proteína magra, salada</li>
+              <li>Jantar: sopa leve ou grelhado</li>
+            </ul>
+            <div style="height:8px"></div>
+            <button class="btn btn-primary select-diet" data-diet="equilibrada">Selecionar</button>
+          </div>
+
+          <div class="card" style="min-width:220px;flex:1">
+            <h3>Emagrecimento</h3>
+            <p>Redução calórica controlada e foco em cardio.</p>
+            <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:13px">
+              <li>Café: omelete + chá</li>
+              <li>Almoço: salada + proteína magra</li>
+              <li>Jantar: grelhado + vegetais</li>
+            </ul>
+            <div style="height:8px"></div>
+            <button class="btn btn-primary select-diet" data-diet="emagrecimento">Selecionar</button>
+          </div>
+
+          <div class="card" style="min-width:220px;flex:1">
+            <h3>Hipertrofia</h3>
+            <p>Alta proteína e foco em recuperação.</p>
+            <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:13px">
+              <li>Café: shake + banana</li>
+              <li>Almoço: arroz, feijão, proteína e acompanhamento</li>
+              <li>Jantar: proteína + batata doce</li>
+            </ul>
+            <div style="height:8px"></div>
+            <button class="btn btn-primary select-diet" data-diet="hipertrofia">Selecionar</button>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ====== Treinos ====== -->
+      <section id="treinos" class="panel" hidden>
+        <h2>Treinos</h2>
+        <p class="muted">Treinos em casa — sem equipamentos necessários (ou com opções).</p>
+
+        <div style="height:12px"></div>
+
+        <div style="display:flex;gap:12px;flex-direction:column">
+          <div>
+            <label>Objetivo</label>
+            <select id="filter-goal">
+              <option value="all">Geral (misturado)</option>
+              <option value="emagrecimento">Emagrecimento</option>
+              <option value="hipertrofia">Hipertrofia</option>
+              <option value="corpo-inteiro">Corpo inteiro</option>
+            </select>
+          </div>
+
+          <div id="workout-list" class="list">
+            <!-- populated via JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ====== Perfil (edição) ====== -->
+      <section id="perfil" class="panel" hidden>
+        <h2>Perfil</h2>
+        <p class="muted">Insira seus dados. Salvo no navegador (LocalStorage).</p>
+
+        <form id="form-profile">
+          <div>
+            <label for="name">Nome</label>
+            <input id="name" name="name" placeholder="Seu nome" />
+          </div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1">
+              <label for="age">Idade</label>
+              <input id="age" name="age" type="number" placeholder="Ex: 25" />
+            </div>
+            <div style="flex:1">
+              <label for="weight">Peso (kg)</label>
+              <input id="weight" name="weight" type="number" placeholder="Ex: 72" />
+            </div>
+          </div>
+          <div>
+            <label for="goal">Objetivo</label>
+            <select id="goal" name="goal">
+              <option value="manter">Manter</option>
+              <option value="emagrecimento">Emagrecer</option>
+              <option value="hipertrofia">Hipertrofia</option>
+              <option value="saude">Saúde</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="notes">Observações (opcional)</label>
+            <textarea id="notes" name="notes" rows="3" placeholder="Intolerâncias, equipamentos em casa, lesões..."></textarea>
+          </div>
+
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+            <button type="button" class="btn btn-ghost" id="reset-profile">Resetar</button>
+            <button type="submit" class="btn btn-primary">Salvar Perfil</button>
+          </div>
+        </form>
+
+      </section>
+
+    </main>
+
+    <footer>
+      Criado por você • Dados salvos localmente no navegador
+    </footer>
+
+  </div>
+
+  <script>
+    /* ====== Dados iniciais ====== */
+    const exercises = [
+      { id:1, title:"Agachamento (Squat)", time:"3x12", goal:"corpo-inteiro", desc:"Agachamento com peso corporal. Mantenha coluna neutra."},
+      { id:2, title:"Flexão (Push-ups)", time:"3x10", goal:"hipertrofia", desc:"Mãos alinhadas ao peito. Variante: joelhos apoiados."},
+      { id:3, title:"Prancha (Plank)", time:"3x30s", goal:"saude", desc:"Mantenha corpo reto, contraia abdômen."},
+      { id:4, title:"Burpees", time:"3x10", goal:"emagrecimento", desc:"Full body, alto gasto calórico."},
+      { id:5, title:"Afundo (Lunge)", time:"3x12 (cada perna)", goal:"hipertrofia", desc:"Cuidado com o joelho da frente."},
+      { id:6, title:"Mountain Climbers", time:"4x30s", goal:"emagrecimento", desc:"Exercício cardiovascular com core."},
+      { id:7, title:"Superman", time:"3x12", goal:"corpo-inteiro", desc:"Fortalece lombar e core."},
+    ];
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+    /* ====== Navegação simples SPA ====== */
+    const navBtns = $$('.nav-btn');
+    navBtns.forEach(b => b.addEventListener('click', (e)=>{
+      navBtns.forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      const target = b.dataset.target;
+      showSection(target);
+    }));
+
+    function showSection(id){
+      ['home','dieta','treinos','perfil'].forEach(s=>{
+        const el = $('#'+s);
+        if(!el) return;
+        if(s === id) { el.hidden = false; }
+        else el.hidden = true;
+      });
+      // focus assist
+      const targetEl = document.getElementById(id);
+      if(targetEl) targetEl.scrollIntoView({behavior:'smooth'});
+    }
+
+    // shortcuts
+    $('#shortcut-dieta').addEventListener('click', ()=>{ selectNav('dieta'); });
+    $('#shortcut-treinos').addEventListener('click', ()=>{ selectNav('treinos'); });
+    function selectNav(id){ navBtns.forEach(x=>x.classList.toggle('active', x.dataset.target===id)); showSection(id); }
+
+    /* ====== Preenche listagens ====== */
+    function renderHomeExercises(){
+      const root = $('#home-exercises'); root.innerHTML = '';
+      const sample = exercises.slice(0,5);
+      sample.forEach(ex=>{
+        const div = document.createElement('div'); div.className='list-item';
+        div.innerHTML = `<div><strong>${ex.title}</strong><div class="muted" style="font-size:13px">${ex.time} • ${ex.desc}</div></div><div><button class=\"btn btn-primary btn-sm\" data-id=\"${ex.id}\">Fazer</button></div>`;
+        root.appendChild(div);
+      });
+      // attach small actions
+      root.querySelectorAll('button[data-id]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{ const id = Number(btn.dataset.id); startExercise(id); });
+      });
+    }
+
+    function renderWorkouts(filter='all'){
+      const root = $('#workout-list'); root.innerHTML='';
+      const list = filter === 'all' ? exercises : exercises.filter(e=>e.goal === filter);
+      list.forEach(ex=>{
+        const div = document.createElement('div'); div.className='list-item';
+        div.innerHTML = `<div><strong>${ex.title}</strong><div class="muted" style="font-size:13px">${ex.time} • ${ex.desc}</div></div><div><div class=\"badge\">${capitalize(ex.goal)}</div><div style=\"height:8px\"></div><button class=\"btn btn-primary\" data-run=\"${ex.id}\">Iniciar</button></div>`;
+        root.appendChild(div);
+      });
+      root.querySelectorAll('button[data-run]').forEach(b=>b.addEventListener('click', ()=>{
+        const id = Number(b.dataset.run); startExercise(id);
+      }));
+    }
+
+    function capitalize(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+
+    function startExercise(id){
+      const ex = exercises.find(x=>x.id===id);
+      if(!ex) return alert('Exercício não encontrado');
+      alert(`Iniciando: ${ex.title}\n${ex.time}\n\n${ex.desc}`);
+      // registra treino simples
+      const history = load('fn_history') || [];
+      history.unshift({id:ex.id, title:ex.title, at:new Date().toISOString()});
+      save('fn_history', history.slice(0,50));
+      renderHistoryMini();
+    }
+
+    /* ====== Perfil (LocalStorage) ====== */
+    const FORM = $('#form-profile');
+    FORM.addEventListener('submit', (e)=>{ e.preventDefault(); saveProfile(); });
+    $('#reset-profile').addEventListener('click', ()=>{ if(confirm('Resetar perfil?')){ clearProfile(); } });
+    $('#edit-profile').addEventListener('click', ()=>{ selectNav('perfil'); });
+
+    function saveProfile(){
+      const data = {
+        name: $('#name').value.trim(),
+        age: Number($('#age').value) || null,
+        weight: Number($('#weight').value) || null,
+        goal: $('#goal').value,
+        notes: $('#notes').value || ''
+      };
+      save('fn_profile', data);
+      applyProfileToUI();
+      toast('Perfil salvo');
+    }
+
+    function loadProfile(){
+      return load('fn_profile') || null;
+    }
+
+    function applyProfileToUI(){
+      const p = loadProfile();
+      if(!p) return;
+      $('#avatar').textContent = p.name ? p.name.trim().split(' ').map(x=>x[0]?.toUpperCase()).slice(0,2).join('') : 'U';
+      $('#profile-name').textContent = p.name || 'Usuário';
+      $('#profile-meta').textContent = `${p.age ? p.age + ' anos •' : ''} ${p.notes ? '• ' + (p.notes.slice(0,28)) : ''}`;
+      $('#res-weight').textContent = p.weight ? p.weight + ' kg' : '—';
+      $('#res-goal').textContent = p.goal ? capitalize(p.goal) : '—';
+
+      // preenche form
+      $('#name').value = p.name || '';
+      $('#age').value = p.age || '';
+      $('#weight').value = p.weight || '';
+      $('#goal').value = p.goal || 'manter';
+      $('#notes').value = p.notes || '';
+    }
+
+    function clearProfile(){ save('fn_profile', null); // remove
+      // also clear history
+      save('fn_history', []);
+      $('#avatar').textContent = 'U';
+      $('#profile-name').textContent = 'Usuário';
+      $('#profile-meta').textContent = '— Não configurado';
+      $('#res-weight').textContent = '—';
+      $('#res-goal').textContent = '—';
+      $('#name').value = ''; $('#age').value=''; $('#weight').value=''; $('#notes').value='';
+      toast('Perfil removido');
+    }
+
+    /* ====== Diet selection ====== */
+    $$('.select-diet').forEach(b=>b.addEventListener('click', ()=>{
+      const diet = b.dataset.diet;
+      save('fn_selected_diet', diet);
+      toast('Dieta selecionada: ' + diet);
+    }));
+
+    /* ====== Persistence helpers ====== */
+    function save(key,val){ if(val === null){ localStorage.removeItem(key); } else { localStorage.setItem(key, JSON.stringify(val)); } }
+    function load(key){ const row = localStorage.getItem(key); if(!row) return null; try{return JSON.parse(row);}catch(e){return null;} }
+
+    /* ====== Quick actions (home) ====== */
+    $('#start-quick').addEventListener('click', ()=>{ selectNav('treinos'); renderWorkouts('corpo-inteiro'); });
+    $('#view-diet').addEventListener('click', ()=>{ selectNav('dieta'); });
+    $('#go-objectives').addEventListener('click', ()=>{ selectNav('treinos'); });
+    $('#log-workout').addEventListener('click', ()=>{ const last = exercises[0]; startExercise(last.id); });
+    $('#fav-quick').addEventListener('click', ()=>{ toast('Favoritado!'); });
+
+    // small actions on start
+    $('#filter-goal').addEventListener('change', (e)=>{ const v = e.target.value; renderWorkouts(v==='all' ? 'all' : v); });
+
+    /* ====== Mini history rendering ====== */
+    function renderHistoryMini(){ const hist = load('fn_history') || []; const el = document.createElement('div'); el.style.marginTop='12px'; el.innerHTML = '<h4>Últimos treinos</h4>';
+      const container = document.createElement('div'); container.className='list';
+      hist.slice(0,4).forEach(h=>{ const it = document.createElement('div'); it.className='list-item'; it.innerHTML = `<div><strong>${h.title}</strong><div class=\"muted\" style=\"font-size:12px\">${new Date(h.at).toLocaleString()}</div></div><div class=\"badge\">OK</div>`; container.appendChild(it); });
+      el.appendChild(container);
+      const aside = document.getElementById('panel-right'); const existing = aside.querySelector('.history-mini'); if(existing) existing.remove(); el.className='history-mini'; aside.appendChild(el);
+    }
+
+    /* ====== Toasts simples ====== */
+    function toast(msg){
+      const el = document.createElement('div');
+      el.textContent = msg; el.style.position='fixed'; el.style.left='50%'; el.style.transform='translateX(-50%)'; el.style.bottom='28px';
+      el.style.background='linear-gradient(90deg,var(--accent),var(--accent-2))'; el.style.color='#071016'; el.style.padding='10px 14px'; el.style.borderRadius='12px'; el.style.boxShadow='0 10px 30px rgba(0,0,0,0.6)'; el.style.zIndex=9999; el.style.fontWeight=600;
+      document.body.appendChild(el);
+      setTimeout(()=>{ el.style.transition='all 350ms ease'; el.style.opacity='0'; el.style.bottom='8px'; setTimeout(()=>el.remove(),360) }, 1600);
+    }
+
+    /* ====== Init ====== */
+    (function init(){
+      renderHomeExercises();
+      renderWorkouts('all');
+      renderHistoryMini();
+      const profile = loadProfile(); if(profile) applyProfileToUI();
+      // wire some buttons
+      $('#nav-dieta').addEventListener('click', ()=>{ renderWorkouts('all'); });
+    })();
+
+  </script>
+</body>
+</html>
